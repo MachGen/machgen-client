@@ -41,6 +41,9 @@ class TaskMetadata(BaseModel):
         description="Time spent materializing the prompt, in milliseconds, when measured.",
     )
     prompt_enhancement_level: str | None = None
+    high_motion: bool | None = None
+    optimization_level: str | None = None
+    optimization_level_adjusted_from: str | None = None
     model: str | None = Field(default=None, description="Resolved model id.")
     task_type: str | None = Field(default=None, description="Resolved task type.")
     seed: int | None = Field(default=None, description="Seed used for generation.")

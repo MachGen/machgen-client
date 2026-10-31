@@ -603,7 +603,8 @@ class TaskInput(BaseModel):
             "`silveroxides_dareties_fro099_v2` - 6 steps.\n"
             "`plaguekind_parasyte_turbo` - 6 steps.\n"
             "`silveroxides_4to8_dareties_v2` - 6 steps.\n"
-            "`hyperflow` - 8 steps."
+            "`hyperflow` - 8 steps.\n"
+            "`pika_h3_flex` - 6 steps."
         ),
     )
 

@@ -172,6 +172,33 @@ class VideoConfig(BaseModel):
         return self
 
 
+class ImageOutputOptions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    complexity: Literal["low", "medium", "high"] | None = Field(
+        default=None,
+        description="Planning effort before rendering. Omit to use the model default.",
+    )
+    quality: Literal["auto", "low", "medium", "high", "xhigh", "max"] | None = Field(
+        default=None,
+        description="Rendering quality. Supported values depend on the model. Omit to keep its default.",
+    )
+    background: Literal["auto", "opaque", "transparent"] | None = Field(
+        default=None,
+        description="Background appearance. Transparent output requires PNG or WebP.",
+    )
+    output_format: Literal["png", "jpeg", "webp"] = Field(
+        default="png", description="Format of the generated image file."
+    )
+    output_compression: int | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        strict=True,
+        description="Compression setting from 0 to 100 for JPEG or WebP. Omit to use the model default.",
+    )
+
+
 class ImageConfig(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
@@ -444,7 +471,11 @@ class AudioConfig(BaseModel):
             "`opus_48000_128` and `opus_48000_192`. ElevenLabs T2M also supports "
             "`mp3_48000_128`, `mp3_48000_192`, `mp3_48000_240` and "
             "`mp3_48000_320`. ElevenLabs defaults to `mp3_44100_128`. "
-            "MP3 is stored as `.mp3` and Opus as `.ogg`."
+            "Mirelo T2SFX supports `wav`, `flac`, `mp3_128`, `mp3_192`, "
+            "`mp3_256` and `mp3_320`, all 48 kHz mono, and defaults to `wav`. "
+            "MP3 is stored as `.mp3`, Opus as `.ogg`, WAV as `.wav` and FLAC "
+            "as `.flac`. The model list shows each model's `output_formats` "
+            "and `default_output_format`."
         ),
     )
     apply_text_normalization: str | None = Field(
@@ -457,13 +488,17 @@ class AudioConfig(BaseModel):
     prompt_influence: float | None = Field(
         default=None,
         description=(
-            "T2SFX only: 0-1. How literally the sound follows the prompt. "
+            "T2SFX models that support prompt influence, such as "
+            "Eleven-SFX-v2: 0-1. How literally the sound follows the prompt. "
             "Omitted uses the model default."
         ),
     )
     loop: bool | None = Field(
         default=None,
-        description="T2SFX only: generate a seamlessly looping clip.",
+        description=(
+            "T2SFX models that support looping, such as Eleven-SFX-v2: "
+            "generate a seamlessly looping clip."
+        ),
     )
     force_instrumental: bool | None = Field(
         default=None,
@@ -555,6 +590,10 @@ class TaskInput(BaseModel):
     # Output configuration
     video_config: VideoConfig | None = Field(
         default=None, description="Required for video task types."
+    )
+    image_output: ImageOutputOptions | None = Field(
+        default=None,
+        description="Optional image rendering controls. Check the model's supported options before submitting.",
     )
     image_config: ImageConfig | None = Field(
         default=None, description="Required for image task types."

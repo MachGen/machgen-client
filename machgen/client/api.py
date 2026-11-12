@@ -175,6 +175,21 @@ class VideoConfig(BaseModel):
 class ImageOutputOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
+    frame_count: int | None = Field(
+        default=None,
+        ge=2,
+        le=16,
+        strict=True,
+        description="Number of frames for animated image output. Omit to use the model default.",
+    )
+    frame_duration_ms: int | None = Field(
+        default=None,
+        ge=20,
+        le=655350,
+        strict=True,
+        description="Delay per animation frame in milliseconds. GIF rounds the delay to the nearest 10 milliseconds.",
+    )
+
     complexity: Literal["low", "medium", "high"] | None = Field(
         default=None,
         description="Planning effort before rendering. Omit to use the model default.",
@@ -187,7 +202,7 @@ class ImageOutputOptions(BaseModel):
         default=None,
         description="Background appearance. Transparent output requires PNG or WebP.",
     )
-    output_format: Literal["png", "jpeg", "webp"] = Field(
+    output_format: Literal["png", "jpeg", "webp", "svg", "gif"] = Field(
         default="png", description="Format of the generated image file."
     )
     output_compression: int | None = Field(
@@ -202,9 +217,14 @@ class ImageOutputOptions(BaseModel):
 class ImageConfig(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
+    size_mode: Literal["explicit", "auto"] = Field(
+        default="explicit",
+        description="Use explicit dimensions or let a supported model choose the output size. Auto cannot be combined with width, height or aspect_ratio.",
+    )
+
     height: int | None = Field(
         default=None,
-        description="Output height in pixels. Required for generation (a missing height is rejected at submit).",
+        description="Output height in pixels. Required for explicit sizing; omit when size_mode is auto.",
     )
     width: int | None = Field(
         default=None,
@@ -759,6 +779,18 @@ class TaskInput(BaseModel):
             "R2V only: original order across image, video, and audio "
             "references. Each entry points to the matching src_*_urls list."
         ),
+    )
+    src_mask_url: str | None = Field(
+        default=None,
+        description="Optional PNG edit mask matching the first reference image. Transparent areas identify the region to edit. Supported only by models that accept masks.",
+    )
+    src_markup_url: str | None = Field(
+        default=None,
+        description="Optional transparent PNG annotation layer matching the first reference image after orientation. Keep the original image separate. Cannot be combined with an edit mask. Supported only by models that accept markup.",
+    )
+    continuation_task_id: str | None = Field(
+        default=None,
+        description="Optional completed image task ID to continue editing with its prompt and image history. The task must belong to you and use the same model. Submit as I2I; additional reference images are optional. Supported only by models that accept image continuation.",
     )
     # Policy
     moderate: bool = Field(

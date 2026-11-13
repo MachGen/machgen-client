@@ -21,6 +21,7 @@ These rules are enforced by reviewer discipline, not by code; the test
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -217,6 +218,9 @@ class TaskStatusResponse(GenerateResponse):
             "Step progress while a TRAINING task is RUNNING; unset for task "
             "types that do not report it."
         ),
+    )
+    live_config: dict[str, Any] | None = Field(
+        default=None, description="Livestream related configs, if applicable"
     )
 
 

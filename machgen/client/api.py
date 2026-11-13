@@ -555,6 +555,13 @@ class ReferenceOrderItem(BaseModel):
     index: int = Field(ge=0)
 
 
+class EditConfig(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    scope: Literal["person", "head", "clothing", "object", "background"]
+    target: str | None = Field(default=None, min_length=1, max_length=500)
+
+
 class TaskInput(BaseModel):
     """
     Public input model for :meth:`machgen.client.MachGenClient.submit_task`.
@@ -625,6 +632,7 @@ class TaskInput(BaseModel):
         default=None,
         description=("Engine and tuning knobs for UPSCALE."),
     )
+    edit_config: EditConfig | None = None
     mode: str | None = Field(
         default=None,
         description=(

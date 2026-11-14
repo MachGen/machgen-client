@@ -168,7 +168,22 @@ class TaskProgress(BaseModel):
     )
 
 
+class ImagePreview(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    id: str = Field(description="Unique preview identifier within the task.")
+    partial_image_index: int = Field(
+        description="Zero-based preview index within the current attempt."
+    )
+    url: str = Field(description="Authenticated URL for this intermediate image.")
+    output_format: str = Field(description="File format of the preview.")
+
+
 class TaskStatusResponse(GenerateResponse):
+    image_previews: list[ImagePreview] = Field(
+        default_factory=list,
+        description="Intermediate images available while a supported image task renders. These are previews, not completed outputs.",
+    )
     status: TaskStatus = Field(description="Current task status.")
     error_msg: str | None = Field(
         default=None, description="Failure reason, set when status is FAILED."

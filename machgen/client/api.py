@@ -172,8 +172,43 @@ class VideoConfig(BaseModel):
         return self
 
 
+class ImageReasoningOptions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    effort: (
+        Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
+    ) = Field(
+        default=None,
+        description="Reasoning effort for the vector author. Omit to use its default.",
+    )
+
+
+class VectorOutputOptions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    model: str = Field(
+        min_length=1,
+        description="Model used to author the SVG from the generated reference image.",
+    )
+    reasoning: ImageReasoningOptions | None = Field(
+        default=None, description="Optional reasoning settings for the vector author."
+    )
+
+
 class ImageOutputOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
+
+    partial_images: int | None = Field(
+        default=None,
+        ge=0,
+        le=3,
+        strict=True,
+        description="Maximum number of intermediate image previews, from 0 to 3. Supported raster models may return fewer previews. Each generated preview is billed separately from the final image.",
+    )
+
+    svg: VectorOutputOptions | None = Field(
+        default=None, description="Optional author settings for SVG output."
+    )
 
     frame_count: int | None = Field(
         default=None,
@@ -617,6 +652,11 @@ class TaskInput(BaseModel):
     # Output configuration
     video_config: VideoConfig | None = Field(
         default=None, description="Required for video task types."
+    )
+    safety_identifier: str | None = Field(
+        default=None,
+        max_length=128,
+        description="Stable identifier for safety monitoring. Use a pseudonymous value rather than personal information. Supported by models with safety identifier controls.",
     )
     image_output: ImageOutputOptions | None = Field(
         default=None,

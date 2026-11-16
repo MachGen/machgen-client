@@ -711,7 +711,11 @@ class TaskInput(BaseModel):
             "`plaguekind_parasyte_turbo` - 6 steps.\n"
             "`silveroxides_4to8_dareties_v2` - 6 steps.\n"
             "`hyperflow` - 8 steps.\n"
-            "`pika_h3_flex` - 6 steps."
+            "`pika_h3_flex` - 6 steps.\n"
+            "`machgen_ref2v_923_taper16` - 16 steps, tuned for R2V.\n"
+            "`machgen_ref2v_v3_taper10` - 10 steps, tuned for R2V.\n"
+            "`machgen_ref2v_v2_taper16` - 16 steps, tuned for R2V.\n"
+            "`machgen_ref2v_pdd_step8` - 8 steps, tuned for R2V."
         ),
     )
 
@@ -857,5 +861,13 @@ class TaskInput(BaseModel):
             "errors (non-2xx HTTP code). Redirects and "
             "private addresses are not followed. Delivery status for each "
             "webhook is shown under Webhooks on your profile page."
+        ),
+    )
+    project_ids: list[str] | None = Field(
+        default=None,
+        max_length=100,
+        description=(
+            "Optional project ids to specify which projects this request belongs to. "
+            "A request can be placed into multiple projects if needed."
         ),
     )

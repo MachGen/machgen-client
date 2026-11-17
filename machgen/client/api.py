@@ -195,6 +195,115 @@ class VectorOutputOptions(BaseModel):
     )
 
 
+def _default_layer_prompt(value):
+    if isinstance(value, dict) and "prompt" not in value:
+        output = value.get("image_output")
+        if (isinstance(output, dict) and output.get("layers") is not None) or (
+            isinstance(output, ImageOutputOptions) and output.layers is not None
+        ):
+            return {**value, "prompt": ""}
+    return value
+
+
+class ImageLayerOptions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    max_images: int = Field(
+        default=30,
+        ge=2,
+        le=100,
+        strict=True,
+        description="Output count ceiling, including the base image. Fewer images may be returned.",
+    )
+    text_recognition: bool = Field(
+        default=False, description="Request text and styling for regular text layers."
+    )
+
+
+class ImageBoundingBox(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    absolute: tuple[int, int, int, int] = Field(
+        description="[left, top, right, bottom] in base-image pixels."
+    )
+    normalized: tuple[int, int, int, int] = Field(
+        description="The same box scaled to integer coordinates from 0 to 1000."
+    )
+
+
+class ImageTextStyle(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    similar_font_family: str | None = Field(
+        default=None,
+        description="Estimated font family, or unknown; an exact match is not guaranteed.",
+    )
+    foreground_color: str | None = Field(
+        default=None, description="Text color as #RRGGBB, without alpha."
+    )
+    bold: bool = Field(default=False, description="Recognized bold styling.")
+    italic: bool = Field(
+        default=False, description="Slanted glyphs, excluding rotation or perspective."
+    )
+    underline: bool = Field(
+        default=False, description="Text underline, excluding decorative lines."
+    )
+    strikethrough: bool = Field(default=False, description="Recognized strikethrough.")
+    shadow: bool = Field(
+        default=False, description="Visible shadow or glow, excluding antialiasing."
+    )
+    translucent: bool = Field(
+        default=False, description="Background shows through the text ink."
+    )
+
+
+class ImageTextRun(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    text: str = Field(description="Text segment with consistent styling.")
+    style: ImageTextStyle | None = Field(
+        default=None,
+        description="Estimated visual attributes, not original design-file properties.",
+    )
+
+
+class ImageTextLine(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    bounding_box: ImageBoundingBox = Field(
+        description="Line position on the base image."
+    )
+    runs: list[ImageTextRun] = Field(description="Text segments in reading order.")
+
+
+class ImageTextRecognition(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    text: str = Field(description="Combined recognized text.")
+    lines: list[ImageTextLine] = Field(
+        description="Recognized lines with placement and styles."
+    )
+
+
+class ImageLayerMetadata(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    z_index: int = Field(
+        ge=0, description="Stacking order; zero identifies the base image."
+    )
+    bounding_box: ImageBoundingBox | None = Field(
+        default=None, description="Layer placement relative to the base image."
+    )
+    name: str = Field(default="", description="Model-generated layer name.")
+    description: str = Field(
+        default="", description="Model-generated layer description."
+    )
+    text_recognition: ImageTextRecognition | None = Field(
+        default=None,
+        description="OCR when requested and available for this text layer.",
+    )
+
+
 class ImageOutputOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
@@ -208,6 +317,15 @@ class ImageOutputOptions(BaseModel):
 
     svg: VectorOutputOptions | None = Field(
         default=None, description="Optional author settings for SVG output."
+    )
+
+    layers: ImageLayerOptions | None = Field(
+        default=None,
+        description="Decompose one reference image into a base image and layers on supported models.",
+    )
+    watermark: bool | None = Field(
+        default=None,
+        description="Add a visible AI-generated watermark on supported models. Seedream defaults to enabled.",
     )
 
     frame_count: int | None = Field(
@@ -251,6 +369,11 @@ class ImageOutputOptions(BaseModel):
 
 class ImageConfig(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
+
+    resolution: str | None = Field(
+        default=None,
+        description="Resolution tier for automatic framing. Seedream accepts 1K, 1.5K or 2K; omit to use its default, or source-adaptive sizing for layers.",
+    )
 
     size_mode: Literal["explicit", "auto"] = Field(
         default="explicit",
@@ -480,7 +603,8 @@ class AudioConfig(BaseModel):
             "T2SFX and T2M models that support a requested duration: target audio "
             "length in seconds. Accepted ranges and defaults depend on the model. "
             "Omit for YuE2, which generates variable-length audio and does not "
-            "accept a requested duration."
+            "accept a requested duration. Not accepted for V2SFX, where the "
+            "length follows the clip."
         ),
     )
     stability: float | None = Field(
@@ -606,6 +730,8 @@ class TaskInput(BaseModel):
 
     model_config = _WIRE_MODEL_CONFIG
 
+    _layer_prompt_default = model_validator(mode="before")(_default_layer_prompt)
+
     # What to generate
     model: str = Field(description="Model id, e.g. 'MiniMax-H3', 'Kling-v3'.")
     task_type: str = Field(
@@ -614,7 +740,7 @@ class TaskInput(BaseModel):
             "**T2I**, **I2I** (image), **T2V**, **I2V**, **R2V** (video), "
             "**UPSCALE** (image or video based on input type), "
             "**SHARPEN** (video), "
-            "**T2S**, **T2D**, **T2SFX**, **T2M** (audio)"
+            "**T2S**, **T2D**, **T2SFX**, **V2SFX**, **T2M** (audio)"
         )
     )
 
@@ -656,7 +782,7 @@ class TaskInput(BaseModel):
     safety_identifier: str | None = Field(
         default=None,
         max_length=128,
-        description="Stable identifier for safety monitoring. Use a pseudonymous value rather than personal information. Supported by models with safety identifier controls.",
+        description="Stable identifier for safety monitoring. Use a pseudonymous value rather than personal information. Supported by models with safety identifier controls. Seedream accepts up to 64 ASCII characters and stores and echoes the value on the platform; upstream forwarding is not guaranteed.",
     )
     image_output: ImageOutputOptions | None = Field(
         default=None,
@@ -742,7 +868,11 @@ class TaskInput(BaseModel):
         ),
     )
     src_video_urls: list[str] | None = Field(
-        default=None, description=("Reference video URLs. Public http(s) URLs only. ")
+        default=None,
+        description=(
+            "Reference video URLs. Public http(s) URLs only. "
+            "For V2SFX, the single clip to score."
+        ),
     )
     src_audio_urls: list[str] | None = Field(
         default=None,

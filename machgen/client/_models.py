@@ -21,11 +21,11 @@ These rules are enforced by reviewer discipline, not by code; the test
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from machgen.client.api import TaskStatus
+from machgen.client.api import ImageLayerMetadata, TaskStatus
 
 _WIRE_MODEL_CONFIG = ConfigDict(extra="ignore")
 
@@ -139,8 +139,39 @@ class ModerationResult(BaseModel):
     )
 
 
+class OutputImage(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    url: str = Field(description="Authenticated asset URL for this result image.")
+    width: int = Field(gt=0, description="Delivered width in pixels.")
+    height: int = Field(gt=0, description="Delivered height in pixels.")
+    output_format: Literal["png", "jpeg", "webp", "gif", "svg"] = Field(
+        description="Inspected file format."
+    )
+    background: Literal["transparent", "opaque"] | None = Field(
+        default=None,
+        description="Whether raster pixels contain any transparency; omitted when not inspected.",
+    )
+    layer: ImageLayerMetadata | None = Field(
+        default=None, description="Layer placement and optional recognized text."
+    )
+
+
 class GenerateResponse(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
+
+    output_images: list[OutputImage] | None = Field(
+        default=None,
+        description="Completed image results in delivery order. For decomposition, index zero is the base image and subsequent entries are layers.",
+    )
+    usage: dict[str, Any] | None = Field(
+        default=None,
+        description="Image and token counts when available. Seedream usage is calculated from delivered images, with source=calculated; output_tokens and total_tokens equal total output pixels divided by 256, rounded down. This is not a provider-reported billing receipt.",
+    )
+    safety_identifier: str | None = Field(
+        default=None,
+        description="Echo of the request's pseudonymous end-user identifier. Seedream stores this on the platform; upstream forwarding is not guaranteed.",
+    )
 
     task_id: str = Field(
         description="Server-assigned id; poll status and download the asset with it."

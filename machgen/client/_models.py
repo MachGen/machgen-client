@@ -59,13 +59,18 @@ class TaskMetadata(BaseModel):
     duration_secs: float | None = Field(
         default=None,
         description=(
-            "Clip duration in seconds (video/audio). Audio surfaces accept "
-            "fractional durations (e.g. a 0.5s sound effect)."
+            "Clip duration in seconds (video/audio), including fractional seconds. "
+            "For trimmed videos, this is the delivered duration, excluding "
+            "generation padding; it does not change generation billing."
         ),
     )
     num_frames: int | None = Field(
         default=None,
-        description="Frame count rendered when the task was requested with num_frames.",
+        description=(
+            "Delivered video frame count for frame-count tasks. Trimmed videos "
+            "exclude generation padding. The final frame can be shorter than "
+            "1/fps, so use duration_secs for the exact clip length."
+        ),
     )
     src_image_urls: list[str] | None = Field(
         default=None, description="Source / reference image refs."
@@ -176,7 +181,9 @@ class GenerateResponse(BaseModel):
     task_id: str = Field(
         description="Server-assigned id; poll status and download the asset with it."
     )
-    metadata: TaskMetadata = Field(description="Echo of the resolved task parameters.")
+    metadata: TaskMetadata = Field(
+        description="Resolved task parameters and output metadata. Trimmed video lengths describe the delivered clip."
+    )
     task_output: dict[TaskOutputType, str] | None = Field(
         default=None,
         description="Per output-type asset locators, as they become available.",

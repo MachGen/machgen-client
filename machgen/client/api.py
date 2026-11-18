@@ -39,7 +39,8 @@ class VideoConfig(BaseModel):
         description=(
             "Video length as a frame count, an alternative to duration_secs. "
             "Send exactly one of the two. The model renders the nearest frame "
-            "count it supports, and the response returns the count used."
+            "count it supports. Response metadata reports the delivered frame "
+            "count, which can be smaller when the output is trimmed."
         ),
     )
     height: int | None = Field(
@@ -837,11 +838,7 @@ class TaskInput(BaseModel):
             "`plaguekind_parasyte_turbo` - 6 steps.\n"
             "`silveroxides_4to8_dareties_v2` - 6 steps.\n"
             "`hyperflow` - 8 steps.\n"
-            "`pika_h3_flex` - 6 steps.\n"
-            "`machgen_ref2v_923_taper16` - 16 steps, tuned for R2V.\n"
-            "`machgen_ref2v_v3_taper10` - 10 steps, tuned for R2V.\n"
-            "`machgen_ref2v_v2_taper16` - 16 steps, tuned for R2V.\n"
-            "`machgen_ref2v_pdd_step8` - 8 steps, tuned for R2V."
+            "`pika_h3_flex` - 6 steps."
         ),
     )
 
@@ -972,7 +969,7 @@ class TaskInput(BaseModel):
     )
     continuation_task_id: str | None = Field(
         default=None,
-        description="Optional completed image task ID to continue editing with its prompt and image history. The task must belong to you and use the same model. Submit as I2I; additional reference images are optional. Supported only by models that accept image continuation.",
+        description="Optional completed task ID to continue editing, extending, or upscaling with its prior provider context. The task must belong to you and use the same model. For video editing or extension, explicitly set reference_video_operation to edit or extend. For UPSCALE, use this field to reuse provider context without resending the video; use src_task_ids to submit the completed video as a new input instead. Supported only by models and operations that accept continuation.",
     )
     # Policy
     moderate: bool = Field(

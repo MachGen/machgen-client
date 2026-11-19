@@ -684,6 +684,15 @@ class AudioConfig(BaseModel):
         default=None,
         description="T2M only: generate without vocals.",
     )
+    score: str | None = Field(
+        default=None,
+        description=(
+            "T2M models that accept sheet music: a score for the song to "
+            "follow, as uncompressed MusicXML or ABC in the model's own "
+            "format. Vocal songs still need lyrics. The size limit depends on "
+            "the model. Omit to let the model write the music."
+        ),
+    )
     composition_plan: CompositionPlan | None = Field(
         default=None,
         description=(

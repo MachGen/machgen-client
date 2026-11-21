@@ -891,9 +891,11 @@ class TaskInput(BaseModel):
     src_task_ids: list[str] | None = Field(
         default=None,
         description=(
-            "The output artifact (video or image) generated from the upstream task(s) "
+            "The output artifact (video, image or trained weights) generated from the upstream task(s) "
             "will be used as the input together with its input unless overridden in this task. "
             "For most tasks (UPSCALE etc.), this should be a singleton list only. "
+            "For TRAINING, the new training starts from the weights of the upstream training's last checkpoint, "
+            "with a fresh optimizer. "
             "Invalid input will be rejected. "
         ),
     )

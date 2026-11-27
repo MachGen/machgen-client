@@ -75,6 +75,15 @@ class VideoConfig(BaseModel):
             "Omitted -> the vendor default."
         ),
     )
+    dynamic_range: str | None = Field(
+        default=None,
+        description=(
+            "Output dynamic range for the delivered video: 'sdr' or 'hdr' (10-bit HDR). "
+            "'hdr' is supported only on models and resolutions that declare HDR support "
+            "(such as Kling-v4 at 1080p and 2160p). "
+            "Omitted -> 'sdr'."
+        ),
+    )
     infer_steps: int | None = Field(
         default=None,
         description=(

@@ -174,23 +174,14 @@ def _run_inner(http: httpx.Client, state: _StreamState) -> None:
             if state.stop_event.is_set():
                 return
             if attempt >= retry.max_attempts:
-                state.set_terminal(
-                    None,
-                    exc=RuntimeError(
-                        f"SSE stream for task {state.task_id} dropped and "
-                        f"reconnect attempts exhausted "
-                        f"({retry.max_attempts}): {e.reason}"
-                    ),
+                error = RuntimeError(
+                    f"SSE stream for task {state.task_id} dropped and "
+                    f"reconnect attempts exhausted "
+                    f"({retry.max_attempts}): {e.reason}"
                 )
+                logger.warning("%s", error)
+                state.set_terminal(None, exc=error)
                 return
-            logger.warning(
-                "SSE stream for task %s dropped (%s); reconnect %d/%d in %.1fs",
-                state.task_id,
-                e.reason,
-                attempt + 1,
-                retry.max_attempts,
-                backoff,
-            )
             # Sleep on stop_event so close() interrupts immediately.
             if state.stop_event.wait(timeout=backoff):
                 return

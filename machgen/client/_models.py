@@ -223,6 +223,11 @@ class TaskStatusResponse(GenerateResponse):
         description="Intermediate images available while a supported image task renders. These are previews, not completed outputs.",
     )
     status: TaskStatus = Field(description="Current task status.")
+    code: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Failure code for a failed task.",
+    )
     error_msg: str | None = Field(
         default=None, description="Failure reason, set when status is FAILED."
     )

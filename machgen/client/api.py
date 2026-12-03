@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from fractions import Fraction
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -524,6 +525,29 @@ class UpscaleConfig(BaseModel):
     )
 
 
+class OptimizerConfig(BaseModel):
+    """Optimizer settings for the TRAINING task type.
+
+    Which settings a model accepts, and their ranges, come from the model's
+    capability grid and are checked at admission.
+    """
+
+    model_config = _WIRE_MODEL_CONFIG
+
+    weight_decay: float | None = Field(
+        default=None,
+        ge=0,
+        description="Optimizer weight decay. Omit to use the model default.",
+    )
+    lr_schedule: Literal["constant", "linear", "cosine"] | None = Field(
+        default=None,
+        description=(
+            "How the learning rate changes over the run: held `constant`, or "
+            "lowered on a `linear` or `cosine` curve. Omit to use the model default."
+        ),
+    )
+
+
 class TrainConfig(BaseModel):
     """Trainer settings for the TRAINING task type.
 
@@ -571,6 +595,19 @@ class TrainConfig(BaseModel):
         description=(
             "Name for the resulting adapter, shared across your account. Omit to get "
             "`<user_id>/<task_id>`. Letters, digits, `.`, `_` and `-`, up to 64 characters."
+        ),
+    )
+    optimizer_config: OptimizerConfig | None = Field(
+        default=None,
+        description="Optimizer settings. Omit to use the model defaults.",
+    )
+    lora_type: Literal["IC_LORA", "CHARACTER_LORA"] | None = Field(
+        default=None,
+        description=(
+            "LORA mode only: the kind of adapter to train. 'CHARACTER_LORA' learns "
+            "from single videos and images. 'IC_LORA' learns to turn a reference "
+            "video into a target video, from `<id>_start` / `<id>_end` video pairs. "
+            "Omit to pick it from the dataset; when set, the dataset has to match."
         ),
     )
 
@@ -731,6 +768,27 @@ class ReferenceOrderItem(BaseModel):
 
     type: Literal["image", "video", "audio"]
     index: int = Field(ge=0)
+
+
+class SourceKeyframe(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    timestamp_secs: float = Field(ge=0, allow_inf_nan=False)
+    note: str | None = Field(default=None, max_length=500)
+    bounding_box: tuple[float, float, float, float] | None = None
+
+    @model_validator(mode="after")
+    def validate_box(self):
+        if self.bounding_box is not None:
+            left, top, right, bottom = self.bounding_box
+            if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+                raise ValueError(
+                    "Bounding box must be ordered and normalized to [0, 1]"
+                )
+        return self
+
+    def frame_at(self, fps: Fraction | int) -> int:
+        return int(self.timestamp_secs * fps + 1e-8)
 
 
 class EditConfig(BaseModel):

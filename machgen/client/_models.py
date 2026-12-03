@@ -325,7 +325,12 @@ class AccountResponse(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
     account_id: str = Field(description="ID of this account")
-    balance_micros: int = Field(description="Balance of this account (in microdollars)")
+    balance_micros: int = Field(
+        description=(
+            "Balance of this account (in microdollars). "
+            "On a postpaid account this is the credit remaining."
+        )
+    )
     autoreload_enabled: bool = Field(
         default=False, description="If auto-reload is enabled on this account"
     )

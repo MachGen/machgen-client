@@ -612,6 +612,33 @@ class TrainConfig(BaseModel):
     )
 
 
+class TranslationGlossaryEntry(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    source: str = Field(
+        min_length=1, max_length=256, description="Term in the source language."
+    )
+    target: str = Field(
+        min_length=1, max_length=256, description="Translation to use for this term."
+    )
+
+
+class AudioTranslationConfig(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    target_language: str = Field(
+        description="Language code for the dubbed audio and target subtitles, such as es-ES."
+    )
+    glossaries: list[TranslationGlossaryEntry] | None = Field(
+        default=None,
+        description="Fixed translations for specific terms. Omit when supplying target subtitles in src_file_urls.",
+    )
+    dialogue_enhancement: Literal["off", "low", "medium", "high"] | None = Field(
+        default=None,
+        description="How much to enhance the dialogue. Omit to use the model default.",
+    )
+
+
 class AudioConfig(BaseModel):
     """Configuration for audio generation.
 
@@ -664,7 +691,23 @@ class AudioConfig(BaseModel):
     )
     speed: float | None = Field(
         default=None,
-        description="T2S only: speaking rate multiplier. Omitted uses the model default.",
+        description="Speaking rate multiplier for T2S, T2A and VIDEO_DUBBING. Omit to use the model default.",
+    )
+    volume: float | None = Field(
+        default=None,
+        description="Volume multiplier for T2A and VIDEO_DUBBING. 1.0 uses the model's standard level.",
+    )
+    pitch: int | None = Field(
+        default=None,
+        description="Pitch shift in semitones for T2A and VIDEO_DUBBING. Zero leaves pitch unchanged.",
+    )
+    sample_rate: int | None = Field(
+        default=None,
+        description="Output audio sample rate in Hz. Supported rates depend on the model and output format.",
+    )
+    translation: AudioTranslationConfig | None = Field(
+        default=None,
+        description="Target language and optional translation controls. Required for VIDEO_TRANSLATION.",
     )
     similarity_boost: float | None = Field(
         default=None,
@@ -869,7 +912,7 @@ class TaskInput(BaseModel):
         default=None, description="Required for image task types."
     )
     audio_config: AudioConfig | None = Field(
-        default=None, description="Required for audio task types."
+        default=None, description="Required for audio tasks and VIDEO_TRANSLATION."
     )
     upscale_config: UpscaleConfig | None = Field(
         default=None,

@@ -162,12 +162,44 @@ class OutputImage(BaseModel):
     )
 
 
+class OutputFileMetadata(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    kind: Literal["audio", "subtitle"] = Field(description="Media type of the file.")
+    role: Literal["stem", "dubbed_audio", "source_subtitles", "target_subtitles"] = (
+        Field(
+            description="Identifies a separated track, dubbed audio, or the language of the subtitle file."
+        )
+    )
+    format: str = Field(description="File format, such as mp3, wav or srt.")
+    duration_secs: float | None = Field(
+        default=None, description="Audio duration in seconds, when available."
+    )
+    stem_type: str | None = Field(
+        default=None,
+        description="Category of a separated track, such as speaker, sfx, bgm or composite.",
+    )
+    description: str | None = Field(
+        default=None, description="Model-provided description of a separated track."
+    )
+
+
+class OutputFile(OutputFileMetadata):
+    url: str = Field(
+        description="MachGen file URL. Use the same authentication as for task status."
+    )
+
+
 class GenerateResponse(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
     output_images: list[OutputImage] | None = Field(
         default=None,
         description="Completed image results in delivery order. For decomposition, index zero is the base image and subsequent entries are layers.",
+    )
+    output_files: list[OutputFile] | None = Field(
+        default=None,
+        description="Files in delivery order. Stem separation lists every track. Video translation lists dubbed audio and any available subtitles.",
     )
     usage: dict[str, Any] | None = Field(
         default=None,
@@ -288,11 +320,9 @@ class UploadResponse(BaseModel):
     artifact_path: str = Field(
         description="Storage path of the uploaded input; reference it as @input/<artifact_path>."
     )
-    # Video only, and best-effort: an upload whose metadata cannot be read is
-    # still a usable source for every surface that does not need these.
     duration_secs: float | None = Field(
         default=None,
-        description="Exact source duration in seconds. Video uploads only.",
+        description="Exact source duration in seconds, when available for audio or video uploads.",
     )
     fps: float | None = Field(
         default=None, description="Source frame rate. Video uploads only."

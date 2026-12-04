@@ -3,6 +3,7 @@ from machgen.client._models import (
     GenerateResponse,
     ModerationResult,
     ModerationStage,
+    OutputFile,
     OutputImage,
     TaskBillingResponse,
     TaskMetadata,
@@ -13,6 +14,7 @@ from machgen.client._models import (
 )
 from machgen.client.api import (
     AudioConfig,
+    AudioTranslationConfig,
     CompositionPlan,
     DialogueTurn,
     ImageConfig,
@@ -22,6 +24,7 @@ from machgen.client.api import (
     TaskInput,
     TaskStatus,
     TaskUpdate,
+    TranslationGlossaryEntry,
     UpscaleConfig,
     VideoConfig,
 )
@@ -35,12 +38,14 @@ from machgen.client.task_handle import TaskHandle
 __all__ = [
     "AccountResponse",
     "AudioConfig",
+    "AudioTranslationConfig",
     "CompositionPlan",
     "DialogueTurn",
     "GenerateResponse",
     "ImageConfig",
     "ImageLayerOptions",
     "OutputImage",
+    "OutputFile",
     "ImageOutputOptions",
     "MachGenClient",
     "ModerationResult",
@@ -56,6 +61,7 @@ __all__ = [
     "TaskProgress",
     "TaskStatusResponse",
     "TaskUpdate",
+    "TranslationGlossaryEntry",
     "UploadResponse",
     "UpscaleConfig",
     "VideoConfig",

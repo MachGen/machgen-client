@@ -16,7 +16,7 @@ import threading
 import weakref
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 import httpx
 
@@ -318,13 +318,20 @@ class MachGenClient:
         ):
             refs = getattr(task, field)
             if refs is not None:
-                allow_direct_video = (
-                    task.task_type in {"UPSCALE", "R2V"} and field == "src_video_urls"
-                )
+                direct_kind: Literal["audio", "video"] | None = None
+                if field == "src_video_urls" and task.task_type in {
+                    "UPSCALE",
+                    "R2V",
+                    "VIDEO_DUBBING",
+                    "VIDEO_TRANSLATION",
+                }:
+                    direct_kind = "video"
+                elif field == "src_audio_urls" and task.task_type == "STEM_SEPARATION":
+                    direct_kind = "audio"
                 updates[field] = [
                     self._resolve_source_ref(
                         ref,
-                        allow_direct_video=allow_direct_video,
+                        direct_kind=direct_kind,
                         model=task.model,
                     )
                     for ref in refs
@@ -332,7 +339,7 @@ class MachGenClient:
         return task.model_copy(update=updates) if updates else task
 
     def _resolve_source_ref(
-        self, ref: str, *, allow_direct_video: bool, model: str
+        self, ref: str, *, direct_kind: Literal["audio", "video"] | None, model: str
     ) -> str:
         if _is_http_url(ref):
             return ref
@@ -346,23 +353,21 @@ class MachGenClient:
                 f"Source path does not exist: {str(path.absolute())}. Provide a path to a "
                 "local file, a public http(s):// URL, or an inline data: URL."
             )
-        return self._upload_local_file(
-            path, allow_direct_video=allow_direct_video, model=model
-        )
+        return self._upload_local_file(path, direct_kind=direct_kind, model=model)
 
     def _upload_local_file(
-        self, path: Path, *, allow_direct_video: bool, model: str
+        self, path: Path, *, direct_kind: Literal["audio", "video"] | None, model: str
     ) -> str:
         logging.info(f"Uploading input {path}")
-        content_type, _ = mimetypes.guess_type(path.name)
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         if path.stat().st_size > _LEGACY_UPLOAD_MAX_BYTES:
-            if not allow_direct_video or not (content_type or "").startswith("video/"):
+            if direct_kind is None or not content_type.startswith(f"{direct_kind}/"):
                 raise ValueError(
                     "This local file is above the 50 MiB request-body limit and "
-                    "the selected input does not support direct video upload"
+                    "the selected input does not support direct upload for this file type"
                 )
-            return self._upload_direct_video(
-                path, content_type or "video/mp4", model=model
+            return self._upload_direct_file(
+                path, content_type, kind=direct_kind, model=model
             )
         resp = self._http.post(
             "/api/v0/upload",
@@ -371,7 +376,7 @@ class MachGenClient:
                 "file": (
                     path.name,
                     path.read_bytes(),
-                    content_type or "application/octet-stream",
+                    content_type,
                 )
             },
         )
@@ -455,7 +460,14 @@ class MachGenClient:
                 if last_error is not None:
                     raise last_error
 
-    def _upload_direct_video(self, path: Path, content_type: str, *, model: str) -> str:
+    def _upload_direct_file(
+        self,
+        path: Path,
+        content_type: str,
+        *,
+        kind: Literal["audio", "video"],
+        model: str,
+    ) -> str:
         size_bytes = path.stat().st_size
         initiated = self._http.post(
             "/api/v0/uploads/direct/initiate",
@@ -463,6 +475,7 @@ class MachGenClient:
                 "file_name": path.name,
                 "content_type": content_type,
                 "size_bytes": size_bytes,
+                "kind": kind,
             },
         )
         initiated.raise_for_status()
@@ -471,7 +484,7 @@ class MachGenClient:
             path,
             str(session["upload_url"]),
             int(session["chunk_size"]),
-            content_type,
+            str(session.get("content_type", content_type)),
         )
         completed = self._http.post(
             "/api/v0/uploads/direct/complete",

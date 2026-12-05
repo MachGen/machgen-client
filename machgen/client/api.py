@@ -568,8 +568,8 @@ class TrainConfig(BaseModel):
     learning_rate: float = Field(description="Optimizer learning rate.")
     rank: int | None = Field(
         default=None,
-        le=64,
-        description="LoRA rank. LORA mode only. Default is 16 if not set. Support up to 64.",
+        le=128,
+        description="LoRA rank. LORA mode only. Default is 16 if not set. The maximum depends on the model, up to 128.",
     )
     alpha: float | None = Field(
         default=None,

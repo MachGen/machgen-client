@@ -933,6 +933,17 @@ class TaskInput(BaseModel):
         default=None,
         description="Seed for reproducible generation. If not specified, a random seed will be used.",
     )
+    priority: int | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        strict=True,
+        description=(
+            "Processing priority. 0 (default) is standard. 1 processes the task "
+            "ahead of standard tasks at 1.5x the standard price and requires "
+            "priority access on your account."
+        ),
+    )
     optimization_level: str | None = Field(
         default=None,
         description=(

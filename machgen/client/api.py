@@ -104,7 +104,18 @@ class VideoConfig(BaseModel):
         ),
     )
     sharpen: bool = Field(
-        default=False, description="Sharpens MiniMax-H3 480p/768p/2K videos"
+        default=False,
+        description=(
+            "Sharpen the output on MiniMax-H3 (480p/768p/2K), or the reference "
+            "image on supported models. Off by default."
+        ),
+    )
+    face_refinement: Literal["on", "off", "auto"] | None = Field(
+        default=None,
+        description=(
+            "Refine the speaker's face on supported models: 'on', 'off', or 'auto' "
+            "(the model decides from the reference image). Omitted -> 'auto'."
+        ),
     )
     guidance_scale: list[float] | None = Field(
         default=None,
@@ -124,9 +135,10 @@ class VideoConfig(BaseModel):
     multi_prompt: list[str] | None = Field(
         default=None,
         description=(
-            "Per-shot text prompts for Kling Video 3.0 and Omni multi-shot video (`shot_type` "
-            "'customize'). 1-6 shots, paired 1:1 with `shot_durations`. The "
-            "top-level `prompt` is ignored when this is set."
+            "Per-segment prompts. Kling Video 3.0 and Omni: 1-6 shots, paired 1:1 "
+            "with `shot_durations` (`shot_type` 'customize'). On supported models "
+            "with fixed windows, one prompt per window, the last one repeating. "
+            "The top-level `prompt` is ignored when this is set."
         ),
     )
     shot_type: str | None = Field(

@@ -14,6 +14,7 @@ from machgen.client._models import (
 )
 from machgen.client.api import (
     AudioConfig,
+    AudioEditRange,
     AudioTranslationConfig,
     CompositionPlan,
     DialogueTurn,
@@ -38,6 +39,7 @@ from machgen.client.task_handle import TaskHandle
 __all__ = [
     "AccountResponse",
     "AudioConfig",
+    "AudioEditRange",
     "AudioTranslationConfig",
     "CompositionPlan",
     "DialogueTurn",

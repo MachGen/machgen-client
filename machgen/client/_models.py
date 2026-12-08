@@ -33,6 +33,11 @@ _WIRE_MODEL_CONFIG = ConfigDict(extra="ignore")
 class TaskMetadata(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
+    private_voice_id: str | None = Field(
+        default=None,
+        description="MachGen voice ID for the private Fish Audio voice used in this Speech task, when available.",
+    )
+
     prompt: str = Field(description="Prompt the task was submitted with.")
     model_prompt: str | None = Field(
         default=None, description="Full server-materialized prompt used for generation."

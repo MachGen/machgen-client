@@ -68,6 +68,13 @@ class VideoConfig(BaseModel):
             "rounded up to the nearest integer. "
         ),
     )
+    resolution: Literal["1K", "2K"] | None = Field(
+        default=None,
+        description=(
+            "Upscale target by pixel count: '1K' matches 1920x1080 and '2K' "
+            "matches 2560x1440. Keeps the source aspect ratio. Use instead of height."
+        ),
+    )
     bitrate_mode: str | None = Field(
         default=None,
         description=(
@@ -187,6 +194,11 @@ class VideoConfig(BaseModel):
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             return [float(v)]
         return v
+
+    @field_validator("resolution", mode="before")
+    @classmethod
+    def _normalize_resolution(cls, value: object) -> object:
+        return value.upper() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _one_length(self) -> VideoConfig:
@@ -624,6 +636,21 @@ class TrainConfig(BaseModel):
     )
 
 
+class AudioEditRange(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    start_seconds: float = Field(
+        ge=0,
+        allow_inf_nan=False,
+        description="Start time in seconds of the segment to replace, or the insertion point when equal to end_seconds.",
+    )
+    end_seconds: float = Field(
+        ge=0,
+        allow_inf_nan=False,
+        description="End time in seconds of the segment to replace, or the insertion point when equal to start_seconds.",
+    )
+
+
 class TranslationGlossaryEntry(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
@@ -672,6 +699,15 @@ class AudioConfig(BaseModel):
         ),
     )
 
+    audio_edit: AudioEditRange | None = Field(
+        default=None,
+        description=(
+            "AUDIO_EDIT only: time range in seconds to replace or insert speech in a single "
+            "source recording. Set start_seconds equal to end_seconds to insert speech. "
+            "Omit to continue one clip or join two clips."
+        ),
+    )
+
     voice_id: str | None = Field(
         default=None,
         description="T2S only: the voice to speak the prompt.",
@@ -707,7 +743,11 @@ class AudioConfig(BaseModel):
     )
     volume: float | None = Field(
         default=None,
-        description="Volume multiplier for T2A and VIDEO_DUBBING. 1.0 uses the model's standard level.",
+        description=(
+            "Fish Audio Speech and Dialogue: relative volume adjustment from -20 to 20. "
+            "Zero leaves the level unchanged. Positive values generally sound louder. "
+            "For T2A and VIDEO_DUBBING, this is a multiplier, and 1.0 uses the model's standard level."
+        ),
     )
     pitch: int | None = Field(
         default=None,
@@ -720,6 +760,32 @@ class AudioConfig(BaseModel):
     translation: AudioTranslationConfig | None = Field(
         default=None,
         description="Target language and optional translation controls. Required for VIDEO_TRANSLATION.",
+    )
+    temperature: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description=(
+            "Fish Audio Speech and Dialogue: controls expressiveness from 0 to 1. "
+            "Higher values produce more variation. Lower values produce more consistent speech."
+        ),
+    )
+    top_p: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description=(
+            "Fish Audio Speech and Dialogue: controls diversity through nucleus sampling. "
+            "Accepted range is 0.01 to 1. Lower values narrow the set of likely choices."
+        ),
+    )
+    repetition_penalty: float | None = Field(
+        default=None,
+        allow_inf_nan=False,
+        description=(
+            "Fish Audio Speech and Dialogue: controls how strongly the model avoids repeating "
+            "audio patterns. Accepted range is 0 to 2. Values above 1 reduce repetition."
+        ),
     )
     similarity_boost: float | None = Field(
         default=None,
@@ -764,6 +830,17 @@ class AudioConfig(BaseModel):
         description=(
             "T2S and T2D: 'auto' (default), 'on', or 'off'. Controls whether "
             "numbers, dates, and abbreviations are spelled out before synthesis."
+        ),
+    )
+    normalization_language: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=35,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description=(
+            "Fish Audio Speech and Dialogue: language used to read numbers, dates, units, "
+            "and symbols aloud, such as en-US or zh-CN. If omitted, Fish Audio detects the language "
+            "from the text. This field is ignored when text normalization is off."
         ),
     )
     prompt_influence: float | None = Field(

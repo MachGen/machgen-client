@@ -20,6 +20,7 @@ These rules are enforced by reviewer discipline, not by code; the test
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -260,6 +261,12 @@ class TaskStatusResponse(GenerateResponse):
         description="Intermediate images available while a supported image task renders. These are previews, not completed outputs.",
     )
     status: TaskStatus = Field(description="Current task status.")
+    created_at: datetime | None = Field(
+        default=None, description="When the task was created, in UTC."
+    )
+    completed_at: datetime | None = Field(
+        default=None, description="When the task ended, completed or failed, in UTC."
+    )
     code: str | None = Field(
         default=None,
         exclude_if=lambda value: value is None,

@@ -31,7 +31,7 @@ class VideoConfig(BaseModel):
             "model to determine the length from the request, such as matching a "
             "reference clip or selecting a smart output duration. Allowed values "
             "are enforced by the synced capability contract. "
-            "Omit when num_frames is set."
+            "Omit when num_frames is set. Optional for A2V requests."
         ),
     )
     num_frames: int | None = Field(
@@ -41,7 +41,8 @@ class VideoConfig(BaseModel):
             "Video length as a frame count, an alternative to duration_secs. "
             "Send exactly one of the two. The model renders the nearest frame "
             "count it supports. Response metadata reports the delivered frame "
-            "count, which can be smaller when the output is trimmed."
+            "count, which can be smaller when the output is trimmed. "
+            "Optional for A2V requests."
         ),
     )
     height: int | None = Field(
@@ -200,12 +201,6 @@ class VideoConfig(BaseModel):
     def _normalize_resolution(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
 
-    @model_validator(mode="after")
-    def _one_length(self) -> VideoConfig:
-        if (self.duration_secs is None) == (self.num_frames is None):
-            raise ValueError("set exactly one of duration_secs and num_frames")
-        return self
-
 
 class ImageReasoningOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
@@ -228,6 +223,17 @@ class VectorOutputOptions(BaseModel):
     reasoning: ImageReasoningOptions | None = Field(
         default=None, description="Optional reasoning settings for the vector author."
     )
+
+
+def check_video_length(task_type: str | None, config: VideoConfig | None) -> None:
+    # An A2V video's length follows its audio, so it may leave both out.
+    if config is None:
+        return
+    given = (config.duration_secs is not None) + (config.num_frames is not None)
+    if given > 1 or (given == 0 and task_type != "A2V"):
+        raise ValueError(
+            "video_config: set exactly one of duration_secs and num_frames"
+        )
 
 
 def _default_layer_prompt(value):
@@ -940,6 +946,11 @@ class TaskInput(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
     _layer_prompt_default = model_validator(mode="before")(_default_layer_prompt)
+
+    @model_validator(mode="after")
+    def _video_length(self) -> TaskInput:
+        check_video_length(self.task_type, self.video_config)
+        return self
 
     # What to generate
     model: str = Field(description="Model id, e.g. 'MiniMax-H3', 'Kling-v3'.")

@@ -326,7 +326,8 @@ class MachGenClient:
                     "VIDEO_TRANSLATION",
                 }:
                     direct_kind = "video"
-                elif field == "src_audio_urls" and task.task_type == "STEM_SEPARATION":
+                elif field == "src_audio_urls":
+                    # The server holds each model's audio limit.
                     direct_kind = "audio"
                 updates[field] = [
                     self._resolve_source_ref(

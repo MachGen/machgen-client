@@ -31,7 +31,7 @@ class VideoConfig(BaseModel):
             "model to determine the length from the request, such as matching a "
             "reference clip or selecting a smart output duration. Allowed values "
             "are enforced by the synced capability contract. "
-            "Omit when num_frames is set. Optional for A2V requests."
+            "Omit when num_frames is set. Optional for A2V and GUIDED_UPSCALE requests."
         ),
     )
     num_frames: int | None = Field(
@@ -42,7 +42,7 @@ class VideoConfig(BaseModel):
             "Send exactly one of the two. The model renders the nearest frame "
             "count it supports. Response metadata reports the delivered frame "
             "count, which can be smaller when the output is trimmed. "
-            "Optional for A2V requests."
+            "Optional for A2V and GUIDED_UPSCALE requests."
         ),
     )
     height: int | None = Field(
@@ -225,12 +225,16 @@ class VectorOutputOptions(BaseModel):
     )
 
 
+# An A2V video's length follows its audio and a Guided Upscale's its source
+# video, so they may leave both out.
+_SOURCE_LENGTH_TASK_TYPES = frozenset({"A2V", "GUIDED_UPSCALE"})
+
+
 def check_video_length(task_type: str | None, config: VideoConfig | None) -> None:
-    # An A2V video's length follows its audio, so it may leave both out.
     if config is None:
         return
     given = (config.duration_secs is not None) + (config.num_frames is not None)
-    if given > 1 or (given == 0 and task_type != "A2V"):
+    if given > 1 or (given == 0 and task_type not in _SOURCE_LENGTH_TASK_TYPES):
         raise ValueError(
             "video_config: set exactly one of duration_secs and num_frames"
         )

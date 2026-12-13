@@ -58,15 +58,12 @@ def _is_http_url(ref: str) -> bool:
 def inline_image_source(path: str | Path) -> str:
     """Encode a local image file as an inline ``data:`` source ref.
 
-    For the latency-sensitive ``POST /v0/generate/sync`` endpoint: an inline
-    source rides in the request body, skipping the separate upload round trip.
-    The server verifies the bytes, stores a durable copy, and the task echoes a
-    normal ``@input/...`` ref afterward. Only the sync endpoint accepts inline
-    sources; ``/v0/generate`` rejects them with a 400.
+    An inline image travels in the request body and skips the separate
+    upload. Use it on ``/api/v0/generate/sync`` or on ``/api/v0/generate``
+    for models that support asynchronous inline images.
 
-    Raises ValueError for a missing file, an oversize file (1 MB raw - the
-    server's per-image cap for inline sources), or a file whose type cannot
-    be inferred as an image.
+    Raises ValueError for a missing file, a file over this helper's 1 MiB
+    limit, or a file whose type cannot be inferred as an image.
     """
     file = Path(path)
     if not file.is_file():
@@ -295,15 +292,40 @@ class MachGenClient:
         Returns:
             a handle to the submitted task, which can be used to poll for status
         """
+        body = self._submit(task, n=1)
+        return TaskHandle(body.task_id, self, on_update=on_update)
+
+    def submit_image_tasks(self, task: TaskInput, *, n: int) -> list[TaskHandle]:
+        """Submit independent, separately billed image tasks and return their handles in order."""
+        if (
+            task.task_type not in ("T2I", "I2I")
+            or type(n) is not int
+            or not 1 <= n <= 10
+        ):
+            raise ValueError("Expected T2I or I2I with an integer n from 1 to 10")
+        body = self._submit(task, n=n)
+        ids = body.task_ids if body.task_ids is not None else [body.task_id]
+        if (
+            len(ids) != n
+            or len(set(ids)) != n
+            or ids[0] != body.task_id
+            or any(not task_id.strip() for task_id in ids)
+        ):
+            raise RuntimeError(
+                f"Expected {n} tasks. Check admitted IDs before retrying: "
+                f"task_id={body.task_id}, task_ids={ids}"
+            )
+        return [TaskHandle(task_id, self, on_update=None) for task_id in ids]
+
+    def _submit(self, task: TaskInput, *, n: int) -> GenerateResponse:
         self._check_open()
         task = self._upload_local_sources(task)
-        resp = self._http.post(
-            "/api/v0/generate",
-            json=task.model_dump(mode="json", exclude_none=True),
-        )
+        payload = task.model_dump(mode="json", exclude_none=True)
+        if n > 1:
+            payload["n"] = n
+        resp = self._http.post("/api/v0/generate", json=payload)
         resp.raise_for_status()
-        body = GenerateResponse.model_validate(resp.json())
-        return TaskHandle(body.task_id, self, on_update=on_update)
+        return GenerateResponse.model_validate(resp.json())
 
     def _upload_local_sources(self, task: TaskInput) -> TaskInput:
         """Replace every local-file source ref with an uploaded ``@input/...``
@@ -337,6 +359,12 @@ class MachGenClient:
                     )
                     for ref in refs
                 ]
+        for field in ("src_mask_url", "src_markup_url"):
+            ref = getattr(task, field)
+            if ref and not ref.startswith(("@", "/api/v0/assets/")):
+                updates[field] = self._resolve_source_ref(
+                    ref, direct_kind=None, model=task.model
+                )
         return task.model_copy(update=updates) if updates else task
 
     def _resolve_source_ref(
@@ -346,7 +374,7 @@ class MachGenClient:
             return ref
         if ref.startswith("data:"):
             # Inline sources (see inline_image_source) are forwarded verbatim;
-            # the server decides where they are accepted (sync endpoint only).
+            # the server applies the limits for the model and endpoint.
             return ref
         path = Path(ref)
         if not path.is_file():

@@ -349,8 +349,32 @@ class ImageLayerMetadata(BaseModel):
     )
 
 
+class SearchOptions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    web: bool = Field(
+        default=False, description="Allow web searches to inform the generated image."
+    )
+    image: bool = Field(
+        default=False,
+        description="Allow image searches for visual references. Link to each source page when displaying results.",
+    )
+
+
 class ImageOutputOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
+
+    include_thoughts: bool | None = Field(
+        default=None,
+        description="Request optional reasoning summaries in thought_summaries. Omitting summaries does not disable reasoning or its token cost.",
+    )
+    max_images: int | None = Field(
+        default=None,
+        ge=1,
+        le=10,
+        strict=True,
+        description="Maximum number of related images to deliver from one task. The model may return fewer. This does not limit token usage. Omit for SVG, layer extraction or multiple independent tasks.",
+    )
 
     partial_images: int | None = Field(
         default=None,
@@ -1008,6 +1032,10 @@ class TaskInput(BaseModel):
         max_length=128,
         description="Stable identifier for safety monitoring. Use a pseudonymous value rather than personal information. Supported by models with safety identifier controls. Seedream accepts up to 64 ASCII characters and stores and echoes the value on the platform; upstream forwarding is not guaranteed.",
     )
+    search: SearchOptions | None = Field(
+        default=None,
+        description="Allow web search, image search or both. The model decides whether to search. Omit to disable search.",
+    )
     image_output: ImageOutputOptions | None = Field(
         default=None,
         description="Optional image rendering controls. Check the model's supported options before submitting.",
@@ -1206,6 +1234,15 @@ class TaskInput(BaseModel):
     continuation_task_id: str | None = Field(
         default=None,
         description="Optional completed task ID to continue editing, extending, or upscaling with its prior provider context. The task must belong to you and use the same model. For video editing or extension, explicitly set reference_video_operation to edit or extend. For UPSCALE, use this field to reuse provider context without resending the video; use src_task_ids to submit the completed video as a new input instead. Supported only by models and operations that accept continuation.",
+    )
+    media_resolution: Literal["low", "medium", "high", "ultra_high"] | None = Field(
+        default=None,
+        description=(
+            "Controls how much visual detail the model extracts from reference "
+            "images and videos. Choose low, medium or high where supported. "
+            "The ultra_high level is available only for image inputs on supported models. "
+            "Higher detail uses more input tokens. Omit to use the model default."
+        ),
     )
     # Policy
     moderate: bool = Field(

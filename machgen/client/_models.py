@@ -196,9 +196,55 @@ class OutputFile(OutputFileMetadata):
     )
 
 
+class ImageCitation(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    image_index: int = Field(
+        description="Zero-based index of the generated image this source supports."
+    )
+    url: str = Field(
+        description="External source page. Link directly to this page for attribution."
+    )
+    title: str | None = Field(
+        default=None, description="Title of the source page, when available."
+    )
+    image_url: str | None = Field(
+        default=None,
+        description="External reference image. If shown, link it directly to the source page.",
+    )
+
+
+class ImageGrounding(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    web_queries: list[str] = Field(
+        default_factory=list, description="Web search queries reported for this task."
+    )
+    image_queries: list[str] = Field(
+        default_factory=list, description="Image search queries reported for this task."
+    )
+    sources: list[ImageCitation] = Field(
+        default_factory=list,
+        description="Source pages associated with the delivered images.",
+    )
+
+
 class GenerateResponse(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
+    task_ids: list[str] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Ordered task IDs returned when submitting n > 1 independent images. task_id is the first ID. Poll each task separately.",
+    )
+    grounding: ImageGrounding | None = Field(
+        default=None,
+        description="Search queries and citations available after a search-enabled image task completes.",
+    )
+    thought_summaries: list[str] | None = Field(
+        default=None,
+        description="Optional reasoning summaries for the completed image task. May be empty even when requested.",
+    )
     output_images: list[OutputImage] | None = Field(
         default=None,
         description="Completed image results in delivery order. For decomposition, index zero is the base image and subsequent entries are layers.",

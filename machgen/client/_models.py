@@ -104,11 +104,15 @@ class TaskMetadata(BaseModel):
     )
     draft: bool | None = Field(
         default=None,
-        description="True when the output is a Seedance 2.5 480p draft video.",
+        description="True when the output is a 480p draft video.",
+    )
+    draft_expires_at_ms: int | None = Field(
+        default=None,
+        description="Deadline for rendering a final video from this draft, in Unix milliseconds.",
     )
     draft_source_task_id: str | None = Field(
         default=None,
-        description="MachGen id of the Seedance 2.5 draft this final video was rendered from.",
+        description="MachGen task ID of the draft used to render this final video.",
     )
 
 

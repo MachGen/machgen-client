@@ -1023,6 +1023,17 @@ class TaskInput(BaseModel):
             "If the model does not have one, this option will fallback to the default."
         ),
     )
+    draft: bool | None = Field(
+        default=None,
+        description="Set to true with video_config.height=480 to generate a draft on supported video models.",
+    )
+    draft_source_task_id: str | None = Field(
+        default=None,
+        description=(
+            "MachGen task ID of your completed draft. Use the same model and omit draft "
+            "to render a separately billed 1080p final with the draft's settings."
+        ),
+    )
     # Output configuration
     video_config: VideoConfig | None = Field(
         default=None, description="Required for video task types."
@@ -1123,7 +1134,7 @@ class TaskInput(BaseModel):
             "frame, so [0], [0, -1] and [-1] are the accepted values. Omitted "
             "keeps the positional reading (entry 0 first, entry 1 last). "
             "[-1] alone animates towards a single end frame and is honored only "
-            "by models that declare it (MiniMax-H3)."
+            "by models that support end-only input, including MiniMax-H3."
         ),
     )
     src_video_urls: list[str] | None = Field(

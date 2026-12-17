@@ -172,20 +172,49 @@ class VideoConfig(BaseModel):
             "vendor default ('blur, distort, and low quality')."
         ),
     )
+    audio_source: Literal["native", "original"] | None = Field(
+        default=None,
+        description=(
+            "Kling 4.0 and Flash generate sound by default (`native`). Use `original` "
+            "to keep the first video's audio. Original audio cannot be combined with "
+            "`voice_references`. Omit this field when `audio` is false."
+        ),
+    )
+    image_roles: (
+        list[Literal["first_frame", "middle_frame", "last_frame", "reference_image"]]
+        | None
+    ) = Field(
+        default=None,
+        description=(
+            "For Kling 4.0 R2V, give one role per entry in `src_image_urls`, with frames "
+            "in playback order. Flash accepts only `first_frame` and `reference_image`. "
+            "Omit `keyframe_indices` when using roles."
+        ),
+    )
+    voice_references: dict[str, str] | None = Field(
+        default=None,
+        description=(
+            "For Kling 4.0 R2V, map up to three distinct names to voice IDs. "
+            "For example, use `narrator` as the key and `@narrator` in the prompt. "
+            "Unavailable on Flash."
+        ),
+    )
+    watermark: bool | None = Field(
+        default=None,
+        description="Set to true on Kling 4.0 or Flash to receive only the watermarked video.",
+    )
     element_ids: list[int] | None = Field(
         default=None,
         description=(
-            "Kling Video 3.0 and Omni only: ordered Kling element library ids (<=3) to include. "
-            "The prompt references them via `@handle` (see `element_handles`), "
-            "rewritten to Kling's positional `<<<element_N>>>` at submit."
+            "Ordered Kling library element IDs. Use up to three on Kling 3.0 and Omni "
+            "or seven on Kling 4.0 and Flash. Pair each ID with an `element_handles` entry."
         ),
     )
     element_handles: list[str] | None = Field(
         default=None,
         description=(
-            "Kling Video 3.0 and Omni only: the `@handle` for each `element_ids` entry (same "
-            "order). Each `@handle` in the prompt is rewritten to "
-            "`<<<element_N>>>` for the vendor while the stored prompt keeps it."
+            "Names in the same order as `element_ids`. For example, use `actor` "
+            "in this list and `@actor` in the prompt."
         ),
     )
 

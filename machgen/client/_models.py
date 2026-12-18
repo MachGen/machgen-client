@@ -233,6 +233,21 @@ class ImageGrounding(BaseModel):
     )
 
 
+class TextPart(BaseModel):
+    type: Literal["text"]
+    text: str = Field(
+        description="Visible text. Preserve whitespace between adjacent parts."
+    )
+
+
+class ImagePart(BaseModel):
+    type: Literal["image"]
+    image_index: int = Field(
+        ge=0,
+        description="Zero-based index in output_images, or zero for the single primary image.",
+    )
+
+
 class GenerateResponse(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
@@ -240,6 +255,10 @@ class GenerateResponse(BaseModel):
         default=None,
         exclude_if=lambda value: value is None,
         description="Ordered task IDs returned when submitting n > 1 independent images. task_id is the first ID. Poll each task separately.",
+    )
+    output_parts: list[TextPart | ImagePart] | None = Field(
+        default=None,
+        description="Visible text and image references in their original order when include_text is enabled.",
     )
     grounding: ImageGrounding | None = Field(
         default=None,

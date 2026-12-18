@@ -378,6 +378,23 @@ class ImageLayerMetadata(BaseModel):
     )
 
 
+class MediaResolutions(BaseModel):
+    model_config = _WIRE_MODEL_CONFIG
+
+    images: list[Literal["low", "medium", "high", "ultra_high"] | None] | None = Field(
+        default=None,
+        description="One setting per source image in order. Use null to inherit media_resolution.",
+    )
+    videos: list[Literal["low", "medium", "high"] | None] | None = Field(
+        default=None,
+        description="One setting per video, followed by any linked video. Use null to inherit media_resolution.",
+    )
+    files: list[Literal["low", "medium", "high"] | None] | None = Field(
+        default=None,
+        description="One setting per document. Use null for plain text and to inherit media_resolution for PDFs.",
+    )
+
+
 class SearchOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
@@ -393,6 +410,10 @@ class SearchOptions(BaseModel):
 class ImageOutputOptions(BaseModel):
     model_config = _WIRE_MODEL_CONFIG
 
+    include_text: bool | None = Field(
+        default=None,
+        description="Deliver visible text and image references in output_parts, including text-only replies. Omit to require an image. This cannot force the model to write text.",
+    )
     include_thoughts: bool | None = Field(
         default=None,
         description="Request optional reasoning summaries in thought_summaries. Omitting summaries does not disable reasoning or its token cost.",
@@ -591,6 +612,10 @@ class UpscaleConfig(BaseModel):
             "'redefine'. Omit to use the model's default engine. Call "
             "list_models for the engines a model exposes."
         ),
+    )
+    target_size: Literal["2K", "4K", "8K"] | None = Field(
+        default=None,
+        description="Native output tier for image upscaling. Each source keeps its own proportions. Use instead of factor on supported models.",
     )
     factor: int | None = Field(
         default=None,
@@ -1195,7 +1220,7 @@ class TaskInput(BaseModel):
     src_file_urls: list[str] | None = Field(
         default=None,
         description=(
-            "Public HTTPS document URLs or local paths for R2V surfaces "
+            "Public HTTPS document URLs or local paths for I2I or R2V surfaces "
             "that declare file input support. This mode may be mutually "
             "exclusive with ordinary media references on a given model. Local "
             "paths are uploaded by the Python client before submission."
@@ -1204,7 +1229,7 @@ class TaskInput(BaseModel):
     src_webpage_urls: list[str] | None = Field(
         default=None,
         description=(
-            "Publicly reachable HTTPS webpage URLs for R2V surfaces that can use a linked page as input. "
+            "Public HTTPS pages on supported R2V surfaces, or a public YouTube video on supported I2I surfaces. "
             "This mode may be mutually exclusive with files and ordinary media "
             "references on a given model."
         ),
@@ -1274,6 +1299,10 @@ class TaskInput(BaseModel):
     continuation_task_id: str | None = Field(
         default=None,
         description="Optional completed task ID to continue editing, extending, or upscaling with its prior provider context. The task must belong to you and use the same model. For video editing or extension, explicitly set reference_video_operation to edit or extend. For UPSCALE, use this field to reuse provider context without resending the video; use src_task_ids to submit the completed video as a new input instead. Supported only by models and operations that accept continuation.",
+    )
+    media_resolutions: MediaResolutions | None = Field(
+        default=None,
+        description="Override input detail per reference on supported image edits. Omit for continuation edits.",
     )
     media_resolution: Literal["low", "medium", "high", "ultra_high"] | None = Field(
         default=None,

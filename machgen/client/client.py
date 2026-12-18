@@ -370,7 +370,7 @@ class MachGenClient:
     def _resolve_source_ref(
         self, ref: str, *, direct_kind: Literal["audio", "video"] | None, model: str
     ) -> str:
-        if _is_http_url(ref):
+        if _is_http_url(ref) or ref.startswith("gs://"):
             return ref
         if ref.startswith("data:"):
             # Inline sources (see inline_image_source) are forwarded verbatim;

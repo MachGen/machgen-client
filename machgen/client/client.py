@@ -295,6 +295,13 @@ class MachGenClient:
         body = self._submit(task, n=1)
         return TaskHandle(body.task_id, self, on_update=on_update)
 
+    def submit_draft_final(
+        self, task: TaskInput, *, on_update: UpdateCallback | None = None
+    ) -> TaskHandle:
+        """Render the completed draft at the requested video height."""
+        body = self._submit(task, n=1, draft_final=True)
+        return TaskHandle(body.task_id, self, on_update=on_update)
+
     def submit_image_tasks(self, task: TaskInput, *, n: int) -> list[TaskHandle]:
         """Submit independent, separately billed image tasks and return their handles in order."""
         if (
@@ -317,13 +324,39 @@ class MachGenClient:
             )
         return [TaskHandle(task_id, self, on_update=None) for task_id in ids]
 
-    def _submit(self, task: TaskInput, *, n: int) -> GenerateResponse:
+    def _submit(
+        self, task: TaskInput, *, n: int, draft_final: bool = False
+    ) -> GenerateResponse:
         self._check_open()
-        task = self._upload_local_sources(task)
-        payload = task.model_dump(mode="json", exclude_none=True)
+        if draft_final:
+            # A Final inherits media. Local files used for the draft may no longer exist.
+            if task.draft or task.src_task_ids or task.continuation_task_id:
+                raise ValueError("A Final inherits its sources from the draft")
+            payload = task.model_dump(
+                mode="json",
+                exclude_none=True,
+                include={
+                    "model",
+                    "task_type",
+                    "prompt",
+                    "draft_source_task_id",
+                    "video_config",
+                    "moderate",
+                    "optimization_level",
+                    "priority",
+                    "project_ids",
+                    "webhook_url",
+                    "safety_identifier",
+                },
+            )
+        else:
+            payload = self._upload_local_sources(task).model_dump(
+                mode="json", exclude_none=True
+            )
         if n > 1:
             payload["n"] = n
-        resp = self._http.post("/api/v0/generate", json=payload)
+        path = "/api/v0/generate/final" if draft_final else "/api/v0/generate"
+        resp = self._http.post(path, json=payload)
         resp.raise_for_status()
         return GenerateResponse.model_validate(resp.json())
 

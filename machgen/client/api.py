@@ -1234,16 +1234,18 @@ class TaskInput(BaseModel):
             "references on a given model."
         ),
     )
-    reference_video_operation: Literal["reference", "edit", "extend"] | None = Field(
-        default=None,
-        description=(
-            "How the primary reference video is used on R2V surfaces that "
-            "declare these operations. 'reference' conditions a new video, "
-            "'edit' modifies the primary clip while matching its framing and "
-            "length, and 'extend' continues it with a requested output length. "
-            "The primary clip is src_video_urls[0]. Omitted preserves legacy "
-            "provider-classified behavior."
-        ),
+    reference_video_operation: Literal["auto", "reference", "edit", "extend"] | None = (
+        Field(
+            default=None,
+            description=(
+                "How the primary reference video is used on R2V surfaces that "
+                "declare these operations. 'reference' conditions a new video, "
+                "'edit' modifies the primary clip while matching its framing and "
+                "length, and 'extend' continues it with a requested output length. "
+                "The primary clip is src_video_urls[0]. Omitted preserves legacy "
+                "provider-classified behavior."
+            ),
+        )
     )
     reference_video_start_secs: list[float] | None = Field(
         default=None,
